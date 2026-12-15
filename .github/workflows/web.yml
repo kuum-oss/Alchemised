@@ -40,9 +40,51 @@ jobs:
           python3 packaging/build_web.py
       - name: Test the actual web build
         run: node test.cjs --web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: alchemised-web
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: alchemised-web
+          path: web
+      - name: Check public file list
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path('web')
+          assert (root/'index.html').is_file()
+          for p in root.rglob('*'):
+              assert not p.is_symlink()
+              if p.is_file():
+                  assert re.fullmatch(r'index\.html|assets/web/[\w-]+\.webp', p.relative_to(root).as_posix()), p
+          PY
+      - uses: actions/checkout@v6
+        with:
+          repository: kuum-oss/alchemised-play
+          ref: main
+          path: site
+          ssh-key: ${{ secrets.ALCHEMISED_PLAY_DEPLOY_KEY }}
+      - name: Update the Pages repository
+        working-directory: site
+        run: |
+          rsync -a --delete ../web/ public/
+          git add -A -- public
+          if git diff --cached --quiet; then
+            echo "Published files are up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update browser build'
+          git push origin HEAD:main

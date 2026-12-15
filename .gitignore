@@ -1,0 +1,32 @@
+.DS_Store
+*.app/
+*.epub
+*.zip
+__pycache__/
+
+# macOS, builds and development tools
+._*
+*.dSYM/
+*.dmg
+*.pkg
+*.xcuserstate
+xcuserdata/
+DerivedData/
+build/
+dist/
+*.py[cod]
+.venv/
+node_modules/
+.idea/
+.vscode/
+
+# Local credentials and book files
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*.EPUB
+*.mobi
+*.fb2
+*.azw3

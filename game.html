@@ -1,4 +1,7 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Alchemised 0.12.2 · Под железным небом</title>
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="assets/png/AppIcon.png">
+<title>Alchemised 0.12.2 · Под железным небом</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{background:#080c15;color:#f6e7c6;margin:0;display:grid;place-items:center;height:100vh}
 main{position:relative;width:min(100vw,177.7778vh);aspect-ratio:16/9;overflow:hidden;container-type:inline-size}
@@ -229,7 +232,7 @@ function paint(img,...args){
 }
 
 const assets={};
-function asset(file){return assets[file]||file}
+function asset(file){return assets[file]||'assets/png/'+file}
 function plate(file){
  const img=document.createElement('img');img.dataset.file=file;img.decoding='sync';img.src=asset(file);return img
 }

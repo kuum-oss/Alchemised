@@ -30,3 +30,7 @@ node_modules/
 *.mobi
 *.fb2
 *.azw3
+
+# Release downloads
+*.exe
+*.ico

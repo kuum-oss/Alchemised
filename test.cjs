@@ -1,8 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const ctx={rect(){},rotate(){},beginPath(){},ellipse(){},clip(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){},translate(){},scale(){},save(){},restore(){},drawImage(){}};
 let node={style:{},getBoundingClientRect:()=>({left:0,top:0,width:480,height:270}),naturalWidth:1672,naturalHeight:941,getContext:()=>ctx},storage={};
-const dimensions=Object.fromEntries(fs.readdirSync(__dirname).filter(v=>v.endsWith('.png')).map(file=>{
- const img=fs.readFileSync(__dirname+'/'+file);return [file,[img.readUInt32BE(16),img.readUInt32BE(20)]]
+const pngDir=__dirname+'/assets/png';
+assert.ok(!fs.readdirSync(__dirname).some(n=>n.toLowerCase().endsWith('.png')));
+const dimensions=Object.fromEntries(fs.readdirSync(pngDir).filter(v=>v.endsWith('.png')).map(file=>{
+ const img=fs.readFileSync(pngDir+'/'+file);return [file,[img.readUInt32BE(16),img.readUInt32BE(20)]]
 }));
 let env={dimensions,performance,setInterval(){},window:{addEventListener(){}},assert,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},document:{querySelector:()=>node,createElement:()=>({...node,dataset:{}})},requestAnimationFrame(){}};
 const code=fs.readFileSync(__dirname+'/game.html','utf8').split('<script>').pop().split('</script>')[0];
@@ -98,6 +100,12 @@ for(const [tiles,file] of [[cels,'actors.png'],[winterCels,'winter.png']]){
  const [width,height]=dimensions[file];
  for(const [x,y,w,h] of tiles)assert.ok(x>=0&&y>=0&&x+w<=width&&y+h<=height,file);
 }
+for(const file of Object.keys(dimensions))assert.equal(asset(file),'assets/png/'+file);
+for(const plateImage of [...Object.values(art),actors,winterSheet,winterTitle12,portrait,props,lab,chamber,legacy,court,passage]){
+ assert.ok(dimensions[plateImage.dataset.file],plateImage.src);
+ assert.equal(plateImage.src,'assets/png/'+plateImage.dataset.file)
+}
+assert.ok(dimensions['AppIcon.png']);
 const unique=new Set(),visited=new Set(),mapped=new Set();
 for(const {file,index,name,ids,chapter} of frames){
  const filename=file+'.png';

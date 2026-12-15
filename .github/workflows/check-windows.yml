@@ -1,0 +1,33 @@
+name: Verify Windows player
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 4
+    steps:
+      - name: Download and verify the release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $name = 'Alchemised-Windows-0.12.2.exe'
+          gh release download v0.12.2-desktop --repo $env:GITHUB_REPOSITORY --pattern $name
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the Windows build' }
+          $sha = (Get-FileHash $name -Algorithm SHA256).Hash
+          if ($sha -ne 'a56a64921758bcf7f443ad5bce1ee532793ccf4338b8deb51817d98a7f0cdb81') { throw 'Unexpected executable' }
+      - name: Test embedded files, recovery and normal startup
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'Alchemised-Windows-0.12.2.exe'
+          foreach ($mode in @('verify', 'play')) {
+            $opts = @{ FilePath=$exe; PassThru=$true }
+            if ($mode -eq 'verify') { $opts.ArgumentList = '--verify' }
+            $proc = Start-Process @opts
+            if (!$proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw "Failed $mode" }
+          }
+          $dir = Join-Path $env:LOCALAPPDATA 'kuum-oss/Alchemised/0.12.2'
+          if (!(Test-Path "$dir/index.html")) { throw 'Missing game page' }
+          if ((Get-ChildItem "$dir/assets/web/*.webp").Count -ne 70) { throw 'Incomplete artwork' }
+          Write-Host 'Windows player launched; all 70 images present.'

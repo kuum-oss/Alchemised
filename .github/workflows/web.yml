@@ -1,0 +1,48 @@
+name: Alchemised web
+on:
+  push:
+    branches: [main]
+    paths:
+      - game.html
+      - assets/png/**
+      - modules/**
+      - episodes/**
+      - packaging/build_web.py
+      - repack.py
+      - test.cjs
+      - .github/workflows/web.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alchemised-web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check embedded scripts and chapters
+        run: python3 repack.py --check
+      - name: Prepare web assets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends webp
+          python3 packaging/build_web.py
+      - name: Test the actual web build
+        run: node test.cjs --web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alchemised-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

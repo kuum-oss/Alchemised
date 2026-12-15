@@ -7,7 +7,28 @@ const dimensions=Object.fromEntries(fs.readdirSync(pngDir).filter(v=>v.endsWith(
  const img=fs.readFileSync(pngDir+'/'+file);return [file,[img.readUInt32BE(16),img.readUInt32BE(20)]]
 }));
 let env={dimensions,performance,setInterval(){},window:{addEventListener(){}},assert,localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},document:{querySelector:()=>node,createElement:()=>({...node,dataset:{}})},requestAnimationFrame(){}};
-const code=fs.readFileSync(__dirname+'/game.html','utf8').split('<script>').pop().split('</script>')[0];
+const web=process.argv.includes('--web');
+const imagePath=file=>web?'assets/web/'+file.slice(0,-4)+'.webp':'assets/png/'+file;
+env.imagePath=imagePath;
+const page=fs.readFileSync(__dirname+(web?'/dist/index.html':'/game.html'),'utf8');
+if(web){
+ const root=__dirname+'/dist/';
+ const expected=['index.html',...Object.keys(dimensions).map(imagePath)].sort();
+ const actual=fs.readdirSync(root,{recursive:true,withFileTypes:true}).filter(x=>!x.isDirectory()).map(x=>{
+  assert.ok(x.isFile(),'Unexpected symlink');
+  return require('path').relative(root,require('path').join(x.parentPath,x.name)).split(require('path').sep).join('/');
+ });
+ assert.deepEqual(actual.sort(),expected);
+ for(const file of Object.keys(dimensions)){
+  const img=fs.readFileSync(root+imagePath(file));
+  assert.equal(img.toString('ascii',0,4),'RIFF');
+  assert.equal(img.toString('ascii',8,12),'WEBP');
+  assert.equal(img.readUInt32LE(4)+8,img.length);
+ }
+ for(const [,href] of page.matchAll(/<link [^>]*href="([^"]+)"/g))assert.ok(expected.includes(href),href);
+ console.log('Verified web build:',expected.length,'files');
+}
+const code=page.split('<script>').pop().split('</script>')[0];
 if(process.argv.includes('--book')){
  process.stdout.write(JSON.stringify(vm.runInNewContext(code+';lines;',env)))
  process.exitCode=0;return;
@@ -100,10 +121,10 @@ for(const [tiles,file] of [[cels,'actors.png'],[winterCels,'winter.png']]){
  const [width,height]=dimensions[file];
  for(const [x,y,w,h] of tiles)assert.ok(x>=0&&y>=0&&x+w<=width&&y+h<=height,file);
 }
-for(const file of Object.keys(dimensions))assert.equal(asset(file),'assets/png/'+file);
+for(const file of Object.keys(dimensions))assert.equal(asset(file),imagePath(file));
 for(const plateImage of [...Object.values(art),actors,winterSheet,winterTitle12,portrait,props,lab,chamber,legacy,court,passage]){
  assert.ok(dimensions[plateImage.dataset.file],plateImage.src);
- assert.equal(plateImage.src,'assets/png/'+plateImage.dataset.file)
+ assert.equal(plateImage.src,imagePath(plateImage.dataset.file))
 }
 assert.ok(dimensions['AppIcon.png']);
 const unique=new Set(),visited=new Set(),mapped=new Set();
